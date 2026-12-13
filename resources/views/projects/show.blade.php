@@ -168,6 +168,38 @@
     </section>
 
     <section class="card mb-6">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="font-semibold">Client requests</h2>
+
+            @if ($canRequestChange)
+                <a href="{{ route('projects.change-requests.create', $project) }}" class="btn btn-primary btn-sm">New client request</a>
+            @endif
+        </div>
+
+        @forelse ($project->changeRequests as $changeRequest)
+            <a href="{{ route('projects.change-requests.show', [$project, $changeRequest]) }}"
+               class="block border-t border-gray-100 py-3 first:border-0 first:pt-0 hover:text-blue-600">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <p class="min-w-0 flex-1 truncate text-sm font-medium">
+                        {{ \Illuminate\Support\Str::limit($changeRequest->client_message, 90) }}
+                    </p>
+                    <div class="flex shrink-0 items-center gap-2">
+                        @if ($changeRequest->ai_status === 'ok')
+                            <x-status-badge :status="$changeRequest->ai_verdict" />
+                        @endif
+                        <x-status-badge :status="$changeRequest->status" />
+                    </div>
+                </div>
+                <p class="mt-1 text-xs text-gray-500">{{ $changeRequest->created_at->format('d M Y') }}</p>
+            </a>
+        @empty
+            <p class="text-sm text-gray-500">
+                {{ $canRequestChange ? 'No client requests yet.' : 'You can check client requests after the client approves the scope.' }}
+            </p>
+        @endforelse
+    </section>
+
+    <section class="card mb-6">
         <h2 class="mb-4 font-semibold">Activity</h2>
 
         @forelse ($project->activityLogs as $log)

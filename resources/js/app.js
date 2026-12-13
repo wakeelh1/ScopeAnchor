@@ -69,3 +69,26 @@ document.addEventListener('click', (event) => {
     const menu = document.querySelector('[data-nav-menu]');
     if (menu) menu.classList.toggle('hidden');
 });
+
+// 5. Decision forms: show only the fields that belong to the chosen option.
+//    <form data-decision-form> with radios named "decision" and blocks marked data-show-when="approve".
+function syncDecisionFields(form) {
+    const checked = form.querySelector('input[name="decision"]:checked');
+
+    form.querySelectorAll('[data-show-when]').forEach((block) => {
+        const values = block.dataset.showWhen.split(' ');
+        const show = checked !== null && values.includes(checked.value);
+
+        block.classList.toggle('hidden', !show);
+        block.querySelectorAll('input, textarea').forEach((field) => {
+            field.disabled = !show;
+        });
+    });
+}
+
+document.querySelectorAll('form[data-decision-form]').forEach(syncDecisionFields);
+
+document.addEventListener('change', (event) => {
+    const form = event.target.closest('form[data-decision-form]');
+    if (form) syncDecisionFields(form);
+});

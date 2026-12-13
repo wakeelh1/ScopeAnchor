@@ -66,4 +66,93 @@ class ScopeVersionService
             );
         });
     }
+
+    /**
+     * The client approves the scope. The version is locked and the project starts.
+     *
+     * @throws \DomainException when the scope cannot be approved any more
+     */
+    public function clientApprove(ScopeVersion $version, string $signedName, string $ip): void
+    {
+        DB::transaction(function () use ($version, $signedName, $ip) {
+            $version = $this->lockPending($version);
+            $project = $version->project;
+
+            $version->update([
+                'status' => ScopeVersionStatus::Approved,
+                'approved_at' => now(),
+                'approved_by_name' => $signedName,
+                'approved_by_ip' => $ip,
+            ]);
+
+            // Safety: an older approved version can never stay approved next to a newer one.
+            ScopeVersion::where('project_id', $project->id)
+                ->where('id', '!=', $version->id)
+                ->where('status', ScopeVersionStatus::Approved->value)
+                ->update(['status' => ScopeVersionStatus::Superseded->value]);
+
+            $project->update(['status' => ProjectStatus::Active]);
+
+            ActivityLogger::log(
+                $project,
+                'client',
+                null,
+                'scope_approved',
+                "The client approved scope version {$version->version_number} (signed as {$signedName}).",
+                ['ip' => $ip]
+            );
+        });
+    }
+
+    /**
+     * The client asks for changes. The scope goes back to draft with the note.
+     *
+     * @throws \DomainException when the scope cannot be changed any more
+     */
+    public function clientRequestChanges(ScopeVersion $version, string $note, string $ip): void
+    {
+        DB::transaction(function () use ($version, $note, $ip) {
+            $version = $this->lockPending($version);
+            $project = $version->project;
+
+            $version->update([
+                'status' => ScopeVersionStatus::Draft,
+                'client_note' => $note,
+                'submitted_at' => null,
+            ]);
+
+            if ($project->status === ProjectStatus::AwaitingApproval) {
+                $project->update(['status' => ProjectStatus::Draft]);
+            }
+
+            ActivityLogger::log(
+                $project,
+                'client',
+                null,
+                'scope_changes_requested',
+                "The client asked for changes to scope version {$version->version_number}.",
+                ['ip' => $ip]
+            );
+        });
+    }
+
+    /**
+     * Reload the version with a database lock, so a double click cannot decide it twice.
+     *
+     * @throws \DomainException
+     */
+    private function lockPending(ScopeVersion $version): ScopeVersion
+    {
+        $locked = ScopeVersion::with('project')->lockForUpdate()->findOrFail($version->id);
+
+        if (in_array($locked->project->status, [ProjectStatus::Completed, ProjectStatus::Cancelled], true)) {
+            throw new \DomainException('This project is closed.');
+        }
+
+        if ($locked->status !== ScopeVersionStatus::PendingApproval) {
+            throw new \DomainException('This scope has already been decided or changed.');
+        }
+
+        return $locked;
+    }
 }

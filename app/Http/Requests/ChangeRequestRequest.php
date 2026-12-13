@@ -2,28 +2,26 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ChangeRequestRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     */
     public function authorize(): bool
     {
-        return false;
+        return true; // Ownership is checked in the controller with the policy.
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, ValidationRule|array<mixed>|string>
-     */
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('client_message'))) {
+            $this->merge(['client_message' => trim($this->input('client_message'))]);
+        }
+    }
+
     public function rules(): array
     {
         return [
-            //
+            'client_message' => ['required', 'string', 'min:10', 'max:2000'],
         ];
     }
 }
