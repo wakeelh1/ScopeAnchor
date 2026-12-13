@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Enums\ProjectStatus;
+use App\Enums\ScopeItemType;
+use App\Enums\ScopeVersionStatus;
 use App\Http\Requests\ProjectRequest;
 use App\Models\Project;
 use App\Services\ActivityLogger;
@@ -81,7 +83,21 @@ class ProjectController extends Controller
             'activityLogs' => fn ($query) => $query->limit(20),
         ]);
 
-        return view('projects.show', ['project' => $project]);
+        $open = $project->openVersion;
+
+        $canEditScope = $open?->status === ScopeVersionStatus::Draft;
+        $canSubmitScope = $canEditScope
+            && $open->items->contains(fn ($item) => $item->type === ScopeItemType::Deliverable);
+
+        return view('projects.show', [
+            'project' => $project,
+            'activeLink' => $project->activeClientLink(),
+            'canEditScope' => $canEditScope,
+            'canSubmitScope' => $canSubmitScope,
+            'canShareLink' => $project->approvedVersion !== null
+                || $open?->status === ScopeVersionStatus::PendingApproval,
+            'canRequestChange' => $project->approvedVersion !== null,
+        ]);
     }
 
     public function edit(Project $project): View

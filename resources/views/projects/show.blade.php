@@ -63,7 +63,23 @@
     </section>
 
     <section class="card mb-6">
-        <h2 class="mb-4 font-semibold">Scope</h2>
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="font-semibold">Scope</h2>
+
+            <div class="flex flex-wrap items-center gap-3">
+                @if ($canEditScope)
+                    <a href="{{ route('projects.scope.edit', $project) }}" class="btn btn-secondary btn-sm">Edit scope</a>
+                @endif
+
+                @if ($canSubmitScope)
+                    <form method="POST" action="{{ route('projects.scope.submit', $project) }}"
+                          data-confirm="Submit this scope for client approval? You will not be able to edit it after this.">
+                        @csrf
+                        <button type="submit" class="btn btn-primary btn-sm">Submit for approval</button>
+                    </form>
+                @endif
+            </div>
+        </div>
 
         @if ($project->approvedVersion)
             <p class="mb-4 text-sm text-gray-500">
@@ -81,9 +97,73 @@
                 Version {{ $project->openVersion->version_number }}
                 <x-status-badge :status="$project->openVersion->status" class="ml-1" />
             </p>
+            @if ($project->openVersion->status === \App\Enums\ScopeVersionStatus::PendingApproval)
+                <p class="mb-4 rounded-md bg-blue-50 px-3 py-2 text-sm text-blue-800">Waiting for the client to review this version.</p>
+            @endif
             @include('projects._scope-summary', ['version' => $project->openVersion])
         @else
             <p class="text-sm text-gray-500">No scope yet.</p>
+        @endif
+    </section>
+
+    <section class="card mb-6">
+        <h2 class="mb-1 font-semibold">Client link</h2>
+        <p class="mb-4 text-sm text-gray-500">The client opens this link to review the scope. No account is needed.</p>
+
+        @if (session('new_client_link'))
+            <div class="mb-4 rounded-md border border-blue-200 bg-blue-50 p-4">
+                <p class="mb-2 text-sm font-medium text-blue-900">Your new link</p>
+                <div class="flex flex-col gap-2 sm:flex-row">
+                    <input id="new-link-url" type="text" readonly class="input flex-1 bg-white"
+                           value="{{ session('new_client_link')['url'] }}">
+                    <button type="button" data-copy="#new-link-url" class="btn btn-primary">Copy</button>
+                </div>
+                <p class="mt-2 text-xs text-blue-800">
+                    This link is shown only once. It works until {{ session('new_client_link')['expires_at'] }}.
+                </p>
+            </div>
+        @endif
+
+        @if (! $canShareLink)
+            <p class="text-sm text-gray-500">Submit the scope for approval to create a client link.</p>
+        @else
+            <p class="mb-4 text-sm">
+                @if ($activeLink)
+                    <span class="font-medium">Active</span>
+                    <span class="text-gray-500">
+                        until {{ $activeLink->expires_at->format('d M Y, H:i') }}.
+                        {{ $activeLink->last_used_at ? 'Last opened '.$activeLink->last_used_at->diffForHumans().'.' : 'Not opened yet.' }}
+                    </span>
+                @else
+                    <span class="text-gray-500">No active link.</span>
+                @endif
+            </p>
+
+            <div class="flex flex-wrap items-center gap-3">
+                <form method="POST" action="{{ route('projects.client-link.store', $project) }}">
+                    @csrf
+                    <button type="submit" class="btn btn-primary btn-sm">Create new link</button>
+                </form>
+
+                @if ($project->client_email)
+                    <form method="POST" action="{{ route('projects.client-link.email', $project) }}"
+                          data-confirm="Create a new link and email it to {{ $project->client_email }}?" data-loading="Sending...">
+                        @csrf
+                        <button type="submit" class="btn btn-secondary btn-sm">Email link to client</button>
+                    </form>
+                @endif
+
+                @if ($activeLink)
+                    <form method="POST" action="{{ route('projects.client-link.revoke', $project) }}"
+                          data-confirm="Revoke the active link? The client will no longer be able to open it.">
+                        @csrf
+                        @method('DELETE')
+                        <button type="submit" class="btn btn-secondary btn-sm">Revoke link</button>
+                    </form>
+                @endif
+            </div>
+
+            <p class="mt-3 text-xs text-gray-500">Creating a new link makes the old one stop working.</p>
         @endif
     </section>
 

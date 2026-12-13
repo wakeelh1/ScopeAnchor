@@ -46,6 +46,7 @@ Route::middleware(['auth', 'role:freelancer'])->group(function () {
     Route::post('projects/{project}/client-link', [ClientLinkController::class, 'store'])
         ->name('projects.client-link.store');
     Route::post('projects/{project}/client-link/email', [ClientLinkController::class, 'email'])
+        ->middleware('throttle:6,1')
         ->name('projects.client-link.email');
     Route::delete('projects/{project}/client-link', [ClientLinkController::class, 'revoke'])
         ->name('projects.client-link.revoke');
