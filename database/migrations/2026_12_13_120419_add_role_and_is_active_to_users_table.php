@@ -6,23 +6,21 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            //
+            // Roles: 'admin' or 'freelancer'. Clients have no account.
+            $table->string('role', 20)->default('freelancer')->after('password');
+            $table->boolean('is_active')->default(true)->after('role');
+            $table->index('role');
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            //
+            $table->dropIndex(['role']);
+            $table->dropColumn(['role', 'is_active']);
         });
     }
 };

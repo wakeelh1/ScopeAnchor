@@ -6,20 +6,21 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('scope_items', function (Blueprint $table) {
             $table->id();
+            $table->foreignId('scope_version_id')->constrained()->cascadeOnDelete();
+            $table->string('type', 20)->default('deliverable');
+            $table->string('title');
+            $table->text('description')->nullable();
+            $table->unsignedInteger('position')->default(0);
             $table->timestamps();
+
+            $table->index(['scope_version_id', 'position']);
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('scope_items');
