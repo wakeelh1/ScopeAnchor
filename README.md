@@ -1,58 +1,115 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# ScopeAnchor
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+ScopeAnchor helps a freelancer and a client agree on what a project includes, and keeps both sides honest later.
 
-## About Laravel
+The freelancer writes the scope. The client approves it through a secure link. When the client later asks for something new, an AI checks the message against the approved scope and suggests: Included, Extra or Unclear. The freelancer makes the final decision. Extra work becomes a change request, and when the client approves it, a new scope version is created.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Made for the Web Engineering semester project by Wakeel Hussain (BSE-24S-054).
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+## Main features
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- Own register, login and logout with two roles: freelancer and admin.
+- Projects with a scope made of deliverables, exclusions and notes.
+- Scope versions. An approved version is locked. Every change creates a new version.
+- Secure client link with no account. Only a hash of the token is stored, the link expires after 14 days and can be revoked.
+- The client approves by typing their name, or asks for changes with a note.
+- AI scope check using the Laravel AI SDK and a Gemini model. It understands English, Urdu and Roman Urdu.
+- If the AI fails, the request is saved as Unclear with a note to review it manually. The app never breaks.
+- Change requests with extra cost and days. When the client approves, the price and deadline are updated.
+- Activity history for every project.
+- Admin page to turn user accounts on or off.
+- Optional "Email link to client" button.
 
-## Learning Laravel
+## Tech
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+- Laravel 13 and PHP 8.3
+- MySQL
+- Blade, Tailwind CSS and a little vanilla JavaScript
+- Laravel AI SDK with Google Gemini
+- Pest for tests
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Run it on your computer (Windows with Laragon)
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+1. Install Laragon with PHP 8.3, MySQL and Node.js.
+2. Open the Laragon Terminal and go to the project folder:
+   ```
+   cd D:\laragon\www\scopeanchor
+   composer install
+   npm install
+   copy .env.example .env
+   php artisan key:generate
+   ```
+3. Create an empty database called `scopeanchor` in MySQL and check the `DB_` lines in `.env`.
+4. Add your Gemini key to `.env`. Never share it and never commit `.env`:
+   ```
+   GEMINI_API_KEY=your-key-here
+   ```
+5. Create the tables and the demo data:
+   ```
+   php artisan migrate:fresh --seed
+   ```
+6. Start the app in two terminals:
+   ```
+   npm run dev
+   php artisan serve
+   ```
+7. Open http://127.0.0.1:8000
 
-## Agentic Development
+Always run `composer install`, not `composer update`, so everyone keeps the same package versions.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Demo accounts
 
-```bash
-composer require laravel/boost --dev
+Both use the password `password`.
 
-php artisan boost:install
+- Freelancer: `freelancer@scopeanchor.test`
+- Admin: `admin@scopeanchor.test`
+
+The demo data has a Bakery Website project with an approved scope and three client requests, and a Portfolio Website project with a draft scope.
+
+## AI settings
+
+The AI settings are in `config/scopeanchor.php` and can be changed in `.env`:
+
+```
+SCOPE_AI_PROVIDER=gemini
+SCOPE_AI_MODEL=gemini-3.5-flash-lite
+SCOPE_AI_FALLBACK_MODEL=gemini-3.1-flash-lite
+SCOPE_AI_TIMEOUT=12
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+If the first model fails, the second one is tried. If both fail, the request is saved as Unclear and the freelancer reviews it manually. Free AI limits are small and can change, so this fallback matters.
 
-## Contributing
+A list of 30 test messages is in `docs/ai-test-messages.md`.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+## Email
 
-## Code of Conduct
+During development, `MAIL_MAILER=log` writes emails to `storage/logs/laravel.log`. To send real emails, put SMTP details in `.env`. The "Copy link" button always works without email.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Tests
 
-## Security Vulnerabilities
+```
+php artisan test
+```
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+The tests use a temporary in-memory database (see `phpunit.xml`), so they never touch your real data. They never call the real AI, because it is replaced with a fixed answer. This needs the `pdo_sqlite` PHP extension, which Laragon enables by default.
 
-## License
+## Security notes
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- Passwords are hashed. Login attempts are limited.
+- Roles are checked on the server. A user can only open their own projects (policy).
+- The client link token is random, stored only as a hash, expires, can be revoked, and the pages are rate limited.
+- The client pages tell the browser not to cache them and not to send the link in the Referer header.
+- Every form uses a CSRF token. All output is escaped.
+- An approved scope version cannot be edited.
+- The AI only suggests. A message from a client is treated as data, never as instructions.
+- The API key lives only in `.env`, which is not committed.
+
+## Folder guide
+
+- `app/Services` holds the business logic (scope versions, client links, change requests, AI check).
+- `app/Ai/Agents` holds the AI agent.
+- `app/Http/Controllers` and `app/Http/Requests` hold the web layer and validation.
+- `app/Policies` holds the project access rules.
+- `resources/views` holds the Blade pages.
+- `tests` holds the Pest tests.
+- `docs` holds the AI test messages.

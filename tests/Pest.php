@@ -1,50 +1,68 @@
 <?php
 
+use App\Enums\ChangeRequestStatus;
+use App\Models\ChangeRequest;
+use App\Models\Project;
+use App\Models\User;
+use App\Services\ClientLinkService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Tests\TestCase;
 
 /*
-|--------------------------------------------------------------------------
-| Test Case
-|--------------------------------------------------------------------------
-|
-| The closure you provide to your test functions is always bound to a specific PHPUnit test
-| case class. By default, that class is "PHPUnit\Framework\TestCase". Of course, you may
-| need to change it using the "pest()" function to bind different classes or traits.
-|
+| Every test gets a fresh database and the Laravel application.
 */
-
-pest()->extend(TestCase::class)
- // ->use(RefreshDatabase::class)
-    ->in('Feature');
+pest()->extend(Tests\TestCase::class)->use(RefreshDatabase::class)->in('Feature', 'Unit');
 
 /*
-|--------------------------------------------------------------------------
-| Expectations
-|--------------------------------------------------------------------------
-|
-| When you're writing tests, you often need to check that values meet certain conditions. The
-| "expect()" function gives you access to a set of "expectations" methods that you can use
-| to assert different things. Of course, you may extend the Expectation API at any time.
-|
+| Small helpers used by many tests.
 */
 
-expect()->extend('toBeOne', function () {
-    return $this->toBe(1);
-});
-
-/*
-|--------------------------------------------------------------------------
-| Functions
-|--------------------------------------------------------------------------
-|
-| While Pest is very powerful out-of-the-box, you may have some testing code specific to your
-| project that you don't want to repeat in every file. Here you can also expose helpers as
-| global functions to help you to reduce the number of lines of code in your test files.
-|
-*/
-
-function something()
+function makeFreelancer(array $attributes = []): User
 {
-    // ..
+    return User::factory()->create($attributes);
+}
+
+function makeApprovedProject(User $user, array $attributes = []): Project
+{
+    return Project::factory()->withApprovedScope()->create(['user_id' => $user->id] + $attributes);
+}
+
+function makePendingProject(User $user, array $attributes = []): Project
+{
+    return Project::factory()->awaitingApproval()->create(['user_id' => $user->id] + $attributes);
+}
+
+function makeDraftProject(User $user, array $attributes = []): Project
+{
+    return Project::factory()->withDraftScope()->create(['user_id' => $user->id] + $attributes);
+}
+
+/** Create a client link and return the raw token (the part that is in the URL). */
+function makeClientToken(Project $project): string
+{
+    return app(ClientLinkService::class)->generate($project)['token'];
+}
+
+/** A change request that the freelancer already marked as extra work. */
+function makeAwaitingRequest(Project $project, array $attributes = []): ChangeRequest
+{
+    return $project->changeRequests()->create($attributes + [
+        'scope_version_id' => $project->approvedVersion->id,
+        'client_message' => 'Please add a blog section to the website.',
+        'status' => ChangeRequestStatus::AwaitingClient,
+        'title' => 'Blog section',
+        'extra_cost' => 5000,
+        'extra_days' => 7,
+        'ai_status' => 'ok',
+    ]);
+}
+
+/** A change request that still waits for the freelancer. */
+function makePendingRequest(Project $project, array $attributes = []): ChangeRequest
+{
+    return $project->changeRequests()->create($attributes + [
+        'scope_version_id' => $project->approvedVersion->id,
+        'client_message' => 'Please add a blog section to the website.',
+        'status' => ChangeRequestStatus::PendingReview,
+        'ai_status' => 'ok',
+    ]);
 }

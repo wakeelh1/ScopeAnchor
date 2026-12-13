@@ -191,8 +191,7 @@ class ChangeRequestService
                 throw new \DomainException('There is no approved scope to add this work to.');
             }
 
-            $new = ScopeVersion::create([
-                'project_id' => $project->id,
+            $new = $project->scopeVersions()->create([
                 'version_number' => (int) ScopeVersion::where('project_id', $project->id)->max('version_number') + 1,
                 'status' => ScopeVersionStatus::Approved,
                 'change_request_id' => $cr->id,
