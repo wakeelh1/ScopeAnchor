@@ -14,6 +14,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // On a host the app sits behind a proxy. This makes links use https and the real visitor IP.
+        $middleware->trustProxies(at: '*');
+
         // Short names we use in the route files.
         $middleware->alias([
             'role' => EnsureRole::class,
