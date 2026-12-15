@@ -56,7 +56,8 @@
         ],
         "post-update-cmd": [
             "@php artisan vendor:publish --tag=laravel-assets --ansi --force",
-            "@php scripts/write-env.php"
+            "@php scripts/write-env.php",
+            "@php scripts/patch-ai-sdk.php"
         ],
         "post-root-package-install": [
             "@php -r \"file_exists('.env') || copy('.env.example', '.env');\""
